@@ -26,7 +26,7 @@ No config, no build. A floating **＋ Pick element** button appears:
 Or load it from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@main/element-picker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@v1.2.0/element-picker.js"></script>
 ```
 
 Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/demo.html).
