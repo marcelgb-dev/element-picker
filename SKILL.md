@@ -32,30 +32,30 @@ It exists for the case where the reviewer is a human on a **phone** (or any brow
 
 ## What the reviewer sees
 
-- Floating **＋ Señalar elemento** button → pick mode (banner on top) → tap an element → bottom sheet with tag, selector, text preview, styles, note field, and **Seguir marcando** / **Copiar todo**.
-- Tapping an already-marked element reopens its sheet (no duplicate); **Desmarcar** removes it.
+- Floating **＋ Pick element** button → pick mode (banner on top) → tap an element → bottom sheet with tag, selector, text preview, styles, note field, and **Keep picking** / **Copy all**.
+- Tapping an already-marked element reopens its sheet (no duplicate); **Unmark** removes it.
 - Hold and drag (touch: long-press ~320 ms) selects a same-type group with a single note.
-- **Limpiar** clears; **Marcar más** reopens pick mode keeping current marks.
+- **Clear** wipes everything; **Pick more** reopens pick mode keeping current marks.
 
 ## What the agent receives
 
 ```markdown
-## Feedback de UI (2 elementos)
+## UI feedback (2 elements)
 - viewport: 390×844
 
 ### 1. <h1> — «…»
 - selector: `body > main > h1`
-- estilos: font 700 30px/31.5px Georgia; color rgb(28, 25, 23); …; caja 354x95 @ (18,108)
-- nota: The headline is too big on mobile
+- styles: font 700 30px/31.5px Georgia; color rgb(28, 25, 23); …; box 354x95 @ (18,108)
+- note: The headline is too big on mobile
 
-### 2. Grupo — 3 elementos
-- nota: The three prices don't line up
-- 1) <div.precio> — «4,99 €»
-  - selector: `… > div.precio`
-  - estilos: …
+### 2. Group — 3 elements
+- note: The three prices don't line up
+- 1) <div.price> — «4,99 €»
+  - selector: `… > div.price`
+  - styles: …
 ```
 
-The selector is `#id` if unique, else `[data-testid]`/`[data-tour]`/`[name]` if unique, else a `body > … > tag.clase:nth-of-type(n)` path. The computed styles list only properties with real values; the box is `WxH @ (x,y)` in CSS px.
+The selector is `#id` if unique, else `[data-testid]`/`[data-tour]`/`[name]` if unique, else a `body > … > tag.class:nth-of-type(n)` path. The computed styles list only properties with real values; the box is `WxH @ (x,y)` in CSS px.
 
 ## Ground rules and pitfalls
 
@@ -69,7 +69,7 @@ The selector is `#id` if unique, else `[data-testid]`/`[data-tour]`/`[name]` if 
 
 ```bash
 npm i puppeteer-core
-node qa-picker.js     # Chromium headless, mobile 390×844 @2x touch, 36 checks
+node qa-picker.js     # Chromium headless, mobile 390×844 @2x touch, 37 checks
 # CHROME=/path/to/chrome PAGE=file:///path/to/page.html node qa-picker.js
 ```
 

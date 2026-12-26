@@ -1,70 +1,70 @@
 <!doctype html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Picker — página chorra de pruebas</title>
+<title>Demo — a silly page for testing</title>
 <style>
-  :root { --tinta:#1c1917; --papel:#faf7f2; --acento:#c2410c; --borde:#e7e0d5; --muted:#78716c; }
+  :root { --ink:#1c1917; --paper:#faf7f2; --accent:#c2410c; --line:#e7e0d5; --muted:#78716c; }
   * { box-sizing:border-box; }
-  body { margin:0; font-family:Georgia, 'Times New Roman', serif; background:var(--papel); color:var(--tinta); line-height:1.45; }
-  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--borde); }
+  body { margin:0; font-family:Georgia, 'Times New Roman', serif; background:var(--paper); color:var(--ink); line-height:1.45; }
+  header { display:flex; align-items:center; justify-content:space-between; padding:14px 18px; border-bottom:1px solid var(--line); }
   .logo { font-family:system-ui,sans-serif; font-weight:800; letter-spacing:-.02em; font-size:18px; }
   nav a { color:var(--muted); text-decoration:none; font:14px system-ui,sans-serif; margin-left:14px; }
   main { max-width:900px; margin:0 auto; padding:20px 18px 60px; }
   h1 { font-size:clamp(30px,7vw,52px); line-height:1.05; margin:10px 0 12px; letter-spacing:-.01em; }
-  .entradilla { font-size:18px; color:#44403c; max-width:34em; margin:0 0 22px; }
-  .cta { display:inline-block; font:600 15px system-ui,sans-serif; padding:12px 20px; border-radius:8px; background:var(--acento); color:#fff; text-decoration:none; }
-  .tarjetas { display:grid; gap:14px; grid-template-columns:1fr; margin-top:30px; }
-  @media (min-width:640px) { .tarjetas { grid-template-columns:1fr 1fr 1fr; } }
-  .tarjeta { background:#fff; border:1px solid var(--borde); border-radius:14px; padding:18px; }
-  .tarjeta h2 { margin:0 0 6px; font:700 17px system-ui,sans-serif; }
-  .tarjeta p { margin:0; color:var(--muted); font-size:15px; }
-  .precio { font:800 30px system-ui,sans-serif; letter-spacing:-.02em; margin:8px 0 2px; }
-  .etiqueta { display:inline-block; font:600 11px system-ui,sans-serif; text-transform:uppercase; letter-spacing:.08em; color:var(--acento); background:#fdece2; padding:3px 8px; border-radius:999px; }
-  form { margin-top:34px; background:#fff; border:1px dashed var(--borde); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:460px; }
+  .lead { font-size:18px; color:#44403c; max-width:34em; margin:0 0 22px; }
+  .cta { display:inline-block; font:600 15px system-ui,sans-serif; padding:12px 20px; border-radius:8px; background:var(--accent); color:#fff; text-decoration:none; }
+  .cards { display:grid; gap:14px; grid-template-columns:1fr; margin-top:30px; }
+  @media (min-width:640px) { .cards { grid-template-columns:1fr 1fr 1fr; } }
+  .card { background:#fff; border:1px solid var(--line); border-radius:14px; padding:18px; }
+  .card h2 { margin:0 0 6px; font:700 17px system-ui,sans-serif; }
+  .card p { margin:0; color:var(--muted); font-size:15px; }
+  .price { font:800 30px system-ui,sans-serif; letter-spacing:-.02em; margin:8px 0 2px; }
+  .tag { display:inline-block; font:600 11px system-ui,sans-serif; text-transform:uppercase; letter-spacing:.08em; color:var(--accent); background:#fdece2; padding:3px 8px; border-radius:999px; }
+  form { margin-top:34px; background:#fff; border:1px dashed var(--line); border-radius:14px; padding:18px; display:grid; gap:10px; max-width:460px; }
   label { font:600 13px system-ui,sans-serif; }
-  input { font:16px system-ui,sans-serif; padding:10px 12px; border:1px solid var(--borde); border-radius:8px; }
-  button.enviar { font:600 15px system-ui,sans-serif; padding:11px 18px; background:var(--tinta); color:#fff; border:0; border-radius:8px; width:max-content; }
-  footer { font:13px system-ui,sans-serif; color:var(--muted); text-align:center; padding:20px; border-top:1px solid var(--borde); }
+  input { font:16px system-ui,sans-serif; padding:10px 12px; border:1px solid var(--line); border-radius:8px; }
+  button.send { font:600 15px system-ui,sans-serif; padding:11px 18px; background:var(--ink); color:#fff; border:0; border-radius:8px; width:max-content; }
+  footer { font:13px system-ui,sans-serif; color:var(--muted); text-align:center; padding:20px; border-top:1px solid var(--line); }
 </style>
 </head>
 <body>
 <header>
-  <span class="logo">Cosa Churra</span>
-  <nav><a href="#">Inicio</a><a href="#">Precios</a><a href="#">Contacto</a></nav>
+  <span class="logo">Questionable Goods</span>
+  <nav><a href="#">Home</a><a href="#">Pricing</a><a href="#">Contact</a></nav>
 </header>
 <main>
-  <span class="etiqueta">Página de pruebas</span>
-  <h1>Señala cualquier cosa y dime qué te chirría</h1>
-  <p class="entradilla">Esto es un HTML chorra para probar el selector: toca el botón <strong>＋ Señalar elemento</strong>, toca una pieza de la página, escribe una nota y pégalo en el chat.</p>
-  <a class="cta" href="#">Probar ahora</a>
+  <span class="tag">Test page</span>
+  <h1>Point at anything and tell me what's off</h1>
+  <p class="lead">This is a deliberately silly HTML page for testing the picker: tap the <strong>＋ Pick element</strong> button, tap a piece of the page, type a note and paste it in the chat.</p>
+  <a class="cta" href="#">Try it now</a>
 
-  <div class="tarjetas">
-    <article class="tarjeta">
-      <h2>Plan raro</h2>
-      <p>Para gente que colecciona cosas que no sirven.</p>
-      <div class="precio">4,99 €</div>
+  <div class="cards">
+    <article class="card">
+      <h2>Weird plan</h2>
+      <p>For people who collect useless things.</p>
+      <div class="price">4,99 €</div>
     </article>
-    <article class="tarjeta">
-      <h2>Plan decente</h2>
-      <p>Lo que compraría tu madre.</p>
-      <div class="precio">9,99 €</div>
+    <article class="card">
+      <h2>Decent plan</h2>
+      <p>What your mother would buy.</p>
+      <div class="price">9,99 €</div>
     </article>
-    <article class="tarjeta">
-      <h2>Plan absurdo</h2>
-      <p>Incluye todo y un abrazo.</p>
-      <div class="precio">99 €</div>
+    <article class="card">
+      <h2>Absurd plan</h2>
+      <p>Includes everything and a hug.</p>
+      <div class="price">99 €</div>
     </article>
   </div>
 
   <form>
-    <label for="correo">Tu correo</label>
-    <input id="correo" type="email" placeholder="tu@correo.com">
-    <button class="enviar" type="button">Apúntame</button>
+    <label for="email">Your email</label>
+    <input id="email" type="email" placeholder="you@example.com">
+    <button class="send" type="button">Sign me up</button>
   </form>
 </main>
-<footer>Hecho para probar el element-picker · 2026</footer>
+<footer>Made to test the element-picker · 2026</footer>
 <script src="element-picker.js"></script>
 </body>
 </html>

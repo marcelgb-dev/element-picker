@@ -1,7 +1,7 @@
-/* element-picker.js — señala elementos de la página y copia el feedback (selector + estilos + texto).
- * Uso: <script src="element-picker.js"></script>  (sin dependencias, funciona en escritorio y móvil)
- * v1.1.1 — clic en elemento marcado para desmarcar (directo) y arrastre para marcar un grupo.
- * Marcel / Doorman — MIT
+/* element-picker.js — point at elements on a page and copy the feedback (selector + styles + text).
+ * Usage: <script src="element-picker.js"></script>  (no dependencies, works on desktop and mobile)
+ * v1.2.0 — tap a marked element to revisit it (one click to unmark) and drag to mark a group.
+ * Marcel — MIT
  */
 (function () {
   'use strict';
@@ -15,9 +15,9 @@
   var activeEntry = null;
   var drag = null;
   var suppressClick = false;
-  var BANNER_TEXT = 'Toca un elemento o mantén y arrastra para marcar varios · ✕ Salir para terminar';
+  var BANNER_TEXT = 'Tap an element, or hold & drag to mark several · ✕ Exit when done';
 
-  // ---------- utilidades ----------
+  // ---------- helpers ----------
   function esc(s) {
     return (window.CSS && CSS.escape) ? CSS.escape(s)
       : String(s).replace(/[^a-zA-Z0-9_-]/g, function (c) { return '\\' + c; });
@@ -60,21 +60,21 @@
       (cs.fontFamily || '').split(',')[0].replace(/["']/g, ''));
     bits.push('color ' + cs.color);
     var bg = cs.backgroundColor;
-    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') bits.push('fondo ' + bg);
+    if (bg && bg !== 'rgba(0, 0, 0, 0)' && bg !== 'transparent') bits.push('background ' + bg);
     if (n(cs.padding) !== '0px') bits.push('padding ' + n(cs.padding));
     if (n(cs.margin) !== '0px') bits.push('margin ' + n(cs.margin));
     if (cs.borderTopStyle !== 'none' && parseFloat(cs.borderTopWidth) > 0) {
-      bits.push('borde ' + cs.borderTopWidth + ' ' + cs.borderTopStyle + ' ' + cs.borderTopColor);
+      bits.push('border ' + cs.borderTopWidth + ' ' + cs.borderTopStyle + ' ' + cs.borderTopColor);
     }
     if (n(cs.borderRadius) !== '0px') bits.push('radius ' + n(cs.borderRadius));
     bits.push('display ' + cs.display);
     if (cs.gap && cs.gap !== 'normal') bits.push('gap ' + cs.gap);
     if (cs.textAlign && cs.textAlign !== 'start') bits.push('align ' + cs.textAlign);
     if (cs.letterSpacing && cs.letterSpacing !== 'normal') bits.push('letter-spacing ' + cs.letterSpacing);
-    if (cs.textTransform && cs.textTransform !== 'none') bits.push('transf ' + cs.textTransform);
-    if (cs.boxShadow && cs.boxShadow !== 'none') bits.push('sombra ' + cs.boxShadow);
+    if (cs.textTransform && cs.textTransform !== 'none') bits.push('text-transform ' + cs.textTransform);
+    if (cs.boxShadow && cs.boxShadow !== 'none') bits.push('shadow ' + cs.boxShadow);
     if (cs.opacity && cs.opacity !== '1') bits.push('opacity ' + cs.opacity);
-    bits.push('caja ' + Math.round(r.width) + 'x' + Math.round(r.height) +
+    bits.push('box ' + Math.round(r.width) + 'x' + Math.round(r.height) +
       ' @ (' + Math.round(r.left + window.scrollX) + ',' + Math.round(r.top + window.scrollY) + ')');
     return bits.join('; ');
   }
@@ -109,13 +109,13 @@
     return entries.reduce(function (n, en) { return n + en.elements.length; }, 0);
   }
 
-  // ---------- UI (shadow DOM, aislada de la página) ----------
+  // ---------- UI (shadow DOM, isolated from the host page) ----------
   var CSS_TEXT = [
     ':host{all:initial}',
     '*{box-sizing:border-box}',
     '[hidden]{display:none!important}',
     '.ui{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.35;color:#111}',
-    '#fabwrap,#sheet,#banner,#toast,#copia{pointer-events:auto}',
+    '#fabwrap,#sheet,#banner,#toast,#fallback{pointer-events:auto}',
     'button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:10px 16px;background:#111;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}',
     'button.ghost{background:#fff;color:#111;border:1px solid #d4d4d8;box-shadow:0 2px 8px rgba(0,0,0,.15)}',
     'button.small{padding:7px 12px;font-size:13px}',
@@ -136,12 +136,12 @@
     '#note{width:100%;min-height:64px;border:1px solid #d4d4d8;border-radius:10px;padding:9px 10px;font:16px/1.35 system-ui,sans-serif;color:#111;resize:vertical;margin-bottom:10px}',
     '#sheet .row{display:flex;gap:8px}',
     '#sheet .row button{flex:1}',
-    '#sheet #desmarcar{width:100%;margin-top:8px}',
+    '#sheet #unmark{width:100%;margin-top:8px}',
     '#toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:5;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}',
-    '#copia{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:6;display:none;align-items:flex-end}',
-    '#copia div{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}',
-    '#copia textarea{width:100%;height:34vh;border:1px solid #d4d4d8;border-radius:10px;padding:8px;font:12px/1.4 ui-monospace,monospace;color:#111;margin:8px 0}',
-    '#copia p{margin:0;font-size:13px;color:#3f3f46}'
+    '#fallback{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:6;display:none;align-items:flex-end}',
+    '#fallback div{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}',
+    '#fallback textarea{width:100%;height:34vh;border:1px solid #d4d4d8;border-radius:10px;padding:8px;font:12px/1.4 ui-monospace,monospace;color:#111;margin:8px 0}',
+    '#fallback p{margin:0;font-size:13px;color:#3f3f46}'
   ].join('\n');
 
   function buildUi() {
@@ -154,31 +154,31 @@
       '<div id="hl"></div><div id="dragmarks"></div><div id="marks"></div>' +
       '<div id="banner" hidden>' + BANNER_TEXT + '</div>' +
       '<div id="fabwrap">' +
-      '<button id="clear" class="ghost small" hidden aria-label="Limpiar marcas">Limpiar</button>' +
-      '<button id="more" class="ghost small" hidden aria-label="Seguir marcando elementos">Marcar más</button>' +
-      '<button id="fab">＋ Señalar elemento</button>' +
+      '<button id="clear" class="ghost small" hidden aria-label="Clear marks">Clear</button>' +
+      '<button id="more" class="ghost small" hidden aria-label="Keep marking elements">Pick more</button>' +
+      '<button id="fab">＋ Pick element</button>' +
       '</div>' +
-      '<div id="sheet" role="dialog" aria-label="Nota del elemento">' +
+      '<div id="sheet" role="dialog" aria-label="Element note">' +
       '<h3 id="sh-title"></h3><p class="sel" id="sh-sel"></p><p class="txt" id="sh-txt"></p>' +
       '<p class="sty" id="sh-sty"></p><ul class="list" id="sh-list" hidden></ul>' +
-      '<textarea id="note" placeholder="Nota opcional: qué te chirría o qué quieres cambiar"></textarea>' +
-      '<div class="row" id="sh-actions"><button id="seguir">Seguir marcando</button><button id="copiar">Copiar todo</button></div>' +
-      '<button id="desmarcar" class="ghost small" hidden>Desmarcar elemento</button>' +
+      '<textarea id="note" placeholder="Optional note: what looks off or what you want changed"></textarea>' +
+      '<div class="row" id="sh-actions"><button id="keep">Keep picking</button><button id="copy">Copy all</button></div>' +
+      '<button id="unmark" class="ghost small" hidden>Unmark element</button>' +
       '</div>' +
       '<div id="toast" role="status"></div>' +
-      '<div id="copia"><div><p>No pude copiar solo. Mantén pulsado el texto y elige <b>Copiar</b>.</p>' +
-      '<textarea id="copia-ta" readonly></textarea><div class="row"><button id="copia-x">Cerrar</button></div></div></div>' +
+      '<div id="fallback"><div><p>Couldn\'t copy automatically. Long-press the text and choose <b>Copy</b>.</p>' +
+      '<textarea id="fallback-ta" readonly></textarea><div class="row"><button id="fallback-x">Close</button></div></div></div>' +
       '</div>';
     document.body.appendChild(host);
 
-    ['hl', 'dragmarks', 'marks', 'banner', 'clear', 'more', 'fab', 'sheet', 'sh-title', 'sh-sel', 'sh-txt', 'sh-sty', 'sh-list', 'note', 'sh-actions', 'seguir', 'copiar', 'desmarcar', 'toast', 'copia', 'copia-ta', 'copia-x'].forEach(function (id) { els[id] = shadow.getElementById(id); });
+    ['hl', 'dragmarks', 'marks', 'banner', 'clear', 'more', 'fab', 'sheet', 'sh-title', 'sh-sel', 'sh-txt', 'sh-sty', 'sh-list', 'note', 'sh-actions', 'keep', 'copy', 'unmark', 'toast', 'fallback', 'fallback-ta', 'fallback-x'].forEach(function (id) { els[id] = shadow.getElementById(id); });
     els.fab.addEventListener('click', onFab);
     els.clear.addEventListener('click', function () { clear(); });
     els.more.addEventListener('click', function () { setPicking(true); });
-    els.seguir.addEventListener('click', function () { saveNote(); closeSheet(); });
-    els.copiar.addEventListener('click', function () { saveNote(); copyAll(); });
-    els.desmarcar.addEventListener('click', function () { if (activeEntry) removeEntry(activeEntry); });
-    els['copia-x'].addEventListener('click', function () { els.copia.style.display = 'none'; });
+    els.keep.addEventListener('click', function () { saveNote(); closeSheet(); });
+    els.copy.addEventListener('click', function () { saveNote(); copyAll(); });
+    els.unmark.addEventListener('click', function () { if (activeEntry) removeEntry(activeEntry); });
+    els['fallback-x'].addEventListener('click', function () { els.fallback.style.display = 'none'; });
     els.note.addEventListener('keydown', function (e) { e.stopPropagation(); });
     ['click', 'pointerdown', 'pointerup'].forEach(function (ev) { els.sheet.addEventListener(ev, function (e) { e.stopPropagation(); }); });
   }
@@ -192,12 +192,12 @@
 
   function refreshFab() {
     if (picking) {
-      els.fab.textContent = '✕ Salir';
+      els.fab.textContent = '✕ Exit';
       els.banner.removeAttribute('hidden');
       if (!drag || !drag.active) els.banner.textContent = BANNER_TEXT;
     } else {
       els.banner.setAttribute('hidden', '');
-      els.fab.textContent = entries.length ? '✓ ' + entries.length + ' · Copiar' : '＋ Señalar elemento';
+      els.fab.textContent = entries.length ? '✓ ' + entries.length + ' · Copy' : '＋ Pick element';
     }
     if (entries.length && !picking) {
       els.clear.removeAttribute('hidden');
@@ -268,7 +268,7 @@
     if (existing) {
       highlightFor(null);
       openSheet(existing);
-      toast('Ya estaba marcado — edita la nota o desmárcalo');
+      toast('Already marked — edit the note or unmark it');
       return;
     }
     var entry = { elements: [makeElement(el)], note: '' };
@@ -288,7 +288,7 @@
     for (var i = 0; i < drag.elements.length; i++) if (drag.elements[i] === el) return;
     drag.elements.push(el);
     drawDragMarks();
-    els.banner.textContent = 'Arrastra para marcar varios (' + drag.elements.length + ') · suelta para terminar';
+    els.banner.textContent = 'Drag to mark several (' + drag.elements.length + ') · release to finish';
   }
 
   function collectAt(x, y) {
@@ -312,7 +312,7 @@
     document.documentElement.style.userSelect = 'none';
     highlightFor(null);
     addDragElement(drag.startTarget);
-    els.banner.textContent = 'Arrastra para marcar varios · suelta para terminar';
+    els.banner.textContent = 'Drag to mark several · release to finish';
   }
 
   function cleanupDrag() {
@@ -388,7 +388,7 @@
     chosen.forEach(function (el) { if (!findEntry(el) && fresh.indexOf(el) === -1) fresh.push(el); });
     if (fresh.length === 0) {
       if (chosen.length === 1) pick(chosen[0]);
-      else if (chosen.length > 1) toast('Los elementos ya estaban marcados');
+      else if (chosen.length > 1) toast('Those elements were already marked');
       return;
     }
     if (fresh.length === 1) { pick(fresh[0]); return; }
@@ -419,7 +419,7 @@
     var i = entries.indexOf(entry) + 1;
     var multi = entry.elements.length > 1;
     if (multi) {
-      els['sh-title'].textContent = 'Grupo ' + i + ' · ' + entry.elements.length + ' elementos';
+      els['sh-title'].textContent = 'Group ' + i + ' · ' + entry.elements.length + ' elements';
       els['sh-sel'].setAttribute('hidden', '');
       els['sh-txt'].setAttribute('hidden', '');
       els['sh-sty'].setAttribute('hidden', '');
@@ -434,9 +434,9 @@
       list.removeAttribute('hidden');
     } else {
       var el = entry.elements[0];
-      els['sh-title'].textContent = 'Elemento ' + i + ' · <' + el.tag + '>';
+      els['sh-title'].textContent = 'Element ' + i + ' · <' + el.tag + '>';
       els['sh-sel'].textContent = el.selector;
-      els['sh-txt'].textContent = el.text ? '«' + el.text + '»' : '(sin texto)';
+      els['sh-txt'].textContent = el.text ? '«' + el.text + '»' : '(no text)';
       els['sh-sty'].textContent = el.styles;
       els['sh-sel'].removeAttribute('hidden');
       els['sh-txt'].removeAttribute('hidden');
@@ -446,8 +446,8 @@
     els.note.value = entry.note || '';
     els.sheet.style.display = 'block';
     els['sh-actions'].removeAttribute('hidden');
-    els.desmarcar.textContent = multi ? 'Desmarcar grupo (' + entry.elements.length + ')' : 'Desmarcar elemento';
-    els.desmarcar.removeAttribute('hidden');
+    els.unmark.textContent = multi ? 'Unmark group (' + entry.elements.length + ')' : 'Unmark element';
+    els.unmark.removeAttribute('hidden');
     activeEntry = entry;
     refreshFab();
   }
@@ -469,7 +469,7 @@
     closeSheet();
     drawMarks();
     refreshFab();
-    toast('Desmarcado');
+    toast('Unmarked');
   }
 
   function setPicking(on) {
@@ -492,11 +492,11 @@
     refreshFab();
   }
 
-  // ---------- salida ----------
+  // ---------- output ----------
   function markdown() {
     var total = totalElements();
     var v0 = entries.length ? entries[0].elements[0].viewport : '';
-    var out = ['## Feedback de UI (' + total + (total === 1 ? ' elemento' : ' elementos') + ')'];
+    var out = ['## UI feedback (' + total + (total === 1 ? ' element' : ' elements') + ')'];
     if (v0) out.push('- viewport: ' + v0);
     entries.forEach(function (en, i) {
       out.push('');
@@ -504,16 +504,16 @@
         var el = en.elements[0];
         out.push('### ' + (i + 1) + '. <' + el.tag + '>' + (el.text ? ' — «' + el.text + '»' : ''));
         out.push('- selector: `' + el.selector + '`');
-        out.push('- estilos: ' + el.styles);
+        out.push('- styles: ' + el.styles);
         if (el.viewport && el.viewport !== v0) out.push('- viewport: ' + el.viewport);
-        out.push('- nota: ' + (en.note ? en.note : '—'));
+        out.push('- note: ' + (en.note ? en.note : '—'));
       } else {
-        out.push('### ' + (i + 1) + '. Grupo — ' + en.elements.length + ' elementos');
-        out.push('- nota: ' + (en.note ? en.note : '—'));
+        out.push('### ' + (i + 1) + '. Group — ' + en.elements.length + ' elements');
+        out.push('- note: ' + (en.note ? en.note : '—'));
         en.elements.forEach(function (item, j) {
           out.push('- ' + (j + 1) + ') <' + item.tag + '>' + (item.text ? ' — «' + item.text + '»' : ''));
           out.push('  - selector: `' + item.selector + '`');
-          out.push('  - estilos: ' + item.styles);
+          out.push('  - styles: ' + item.styles);
           if (item.viewport && item.viewport !== v0) out.push('  - viewport: ' + item.viewport);
         });
       }
@@ -552,21 +552,21 @@
     copyText(md).then(function (ok) {
       if (ok) {
         closeSheet();
-        toast('Copiado ✓ — pégalo en el chat');
+        toast('Copied ✓ — paste it in the chat');
         setPicking(false);
       } else {
         els.sheet.style.display = 'none';
-        els.copia.style.display = 'flex';
-        els['copia-ta'].value = md;
-        els['copia-ta'].focus();
-        els['copia-ta'].select();
+        els.fallback.style.display = 'flex';
+        els['fallback-ta'].value = md;
+        els['fallback-ta'].focus();
+        els['fallback-ta'].select();
       }
       refreshFab();
     });
     return md;
   }
 
-  // ---------- eventos globales ----------
+  // ---------- global events ----------
   function init() {
     buildUi();
     refreshFab();
@@ -600,7 +600,7 @@
     setPicking: setPicking,
     copyAll: copyAll,
     clear: clear,
-    version: '1.1.1'
+    version: '1.2.0'
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

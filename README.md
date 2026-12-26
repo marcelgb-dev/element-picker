@@ -17,11 +17,11 @@ This started as a way to give design feedback on static HTML mockups **from a ph
 </body>
 ```
 
-No config, no build. A floating **＋ Señalar elemento** button appears:
+No config, no build. A floating **＋ Pick element** button appears:
 
 1. Tap it → pick mode (banner at the top).
 2. Tap an element → a bottom sheet shows its tag, selector, text preview, computed styles and a **note** field.
-3. **Seguir marcando** saves the note and lets you mark more (numbered orange marks). **Copiar todo** copies the markdown for every marked element.
+3. **Keep picking** saves the note and lets you mark more (numbered orange marks). **Copy all** copies the markdown for every marked element.
 
 Or load it from a CDN:
 
@@ -35,30 +35,30 @@ Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/dem
 
 - **Innermost element under your finger**, like DevTools' inspector. To pick a card, tap its edge/padding.
 - **Multi-select by drag**: in pick mode, hold and drag (mouse: press and drag; touch: long-press ~320 ms, then drag) to paint elements of the same kind as the first one. Releasing creates a **group** with one shared note; the markdown lists every element.
-- **Dedupe**: tapping an already-marked element reopens its sheet with its note instead of duplicating it. **Desmarcar** removes it (one click, no confirm; marks renumber).
-- **Limpiar** clears everything; **Marcar más** reopens pick mode with current marks to add or unmark.
+- **Dedupe**: tapping an already-marked element reopens its sheet with its note instead of duplicating it. **Unmark** removes it (one click, no confirm; marks renumber).
+- **Clear** wipes everything; **Pick more** reopens pick mode with current marks to add or unmark.
 - **Clipboard on plain http**: `navigator.clipboard` doesn't exist outside a secure context, so the script falls back to `document.execCommand('copy')` and, if that fails too, opens a box with the text to copy manually.
 - **Isolated UI**: the whole widget lives in a Shadow DOM, so host page styles don't leak in and yours don't leak out.
 
 ## Output
 
 ```markdown
-## Feedback de UI (2 elementos)
+## UI feedback (2 elements)
 - viewport: 360×728
 
 ### 1. <h1> — «Point at anything and tell me what's off»
 - selector: `body > main > h1`
-- estilos: font 700 30px/31.5px Georgia; color rgb(28, 25, 23); margin 10px 0px 12px; display block; letter-spacing -0.3px; caja 354x95 @ (18,108)
-- nota: The headline is too big on mobile
+- styles: font 700 30px/31.5px Georgia; color rgb(28, 25, 23); margin 10px 0px 12px; display block; letter-spacing -0.3px; box 354x95 @ (18,108)
+- note: The headline is too big on mobile
 
-### 2. Grupo — 3 elementos
-- nota: The three prices don't line up
-- 1) <div.precio> — «4,99 €»
-  - selector: `… > div.precio`
-  - estilos: …
-- 2) <div.precio> — «9,99 €»
-  - selector: `… > div.precio`
-  - estilos: …
+### 2. Group — 3 elements
+- note: The three prices don't line up
+- 1) <div.price> — «4,99 €»
+  - selector: `… > div.price`
+  - styles: …
+- 2) <div.price> — «9,99 €»
+  - selector: `… > div.price`
+  - styles: …
 ```
 
 Style values are only the ones with real content (no `transparent background`, `0px border`, `gap normal`, …). `viewport` is emitted once in the header, and per element only when it changes.
@@ -67,7 +67,7 @@ Style values are only the ones with real content (no `transparent background`, `
 
 1. `#id` if unique.
 2. `tag[data-testid="…"]`, `tag[data-tour="…"]` or `tag[name="…"]` if unique.
-3. Path like `body > main > article.tarjeta:nth-of-type(2) > div.precio` (up to 2 classes per step, `:nth-of-type` where needed).
+3. Path like `body > main > article.card:nth-of-type(2) > div.price` (up to 2 classes per step, `:nth-of-type` where needed).
 
 ## For AI agents
 
@@ -88,7 +88,7 @@ window.ElementPicker.markdown()
 ## Demo and QA
 
 - `demo.html` is a deliberately silly test page; serve it with `python3 -m http.server 8099` and open it from your phone (same LAN).
-- `qa-picker.js` is a real-browser test: Chromium headless, mobile viewport 390×844 touch @2x, 36 checks, including long-press + touch drag:
+- `qa-picker.js` is a real-browser test: Chromium headless, mobile viewport 390×844 touch @2x, 37 checks, including long-press + touch drag:
 
 ```bash
 npm i puppeteer-core
@@ -98,7 +98,6 @@ node qa-picker.js
 
 ## Notes and alternatives
 
-- **UI language**: the picker labels are in Spanish (the author's language). They are plain strings inside `element-picker.js` if you want to translate them.
 - For a full React app on desktop, the mature options are [Mesurer](https://github.com/ibelick/mesurer) (MIT) and [Agentation](https://github.com/benjitaylor/agentation) (PolyForm, not OSI). This script is the zero-dependency, works-on-your-phone take.
 - No network calls, no tracking, no storage.
 
