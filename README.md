@@ -2,7 +2,7 @@
 
 [![demo](https://img.shields.io/badge/demo-live-c2410c)](https://marcelgb-dev.github.io/element-picker/demo.html) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![deps](https://img.shields.io/badge/dependencies-0-success)]() [![size](https://img.shields.io/badge/single%20file-26%20kB-black)](element-picker.js)
 
-**Tap any element on a page, write a note, get markdown (selector + computed styles + text) to paste into your AI agent.** One file, no dependencies, works on desktop and — unlike the rest — on a real phone.
+**Tap any element on a page, write a note, get markdown (selector + computed styles + text) to paste into your AI agent.** One file, no dependencies, works on desktop and on a real phone.
 
 ![Demo: picking elements on a mobile page and copying the feedback markdown](assets/demo.gif)
 
