@@ -226,6 +226,20 @@ const SHOTS = process.env.SHOTS || '';
   st = await state();
   check('clear after group leaves 0', st.entries === 0 && st.elements === 0 && st.picking === false, JSON.stringify(st));
 
+  // 10b. Autosave: a note survives picking another element without pressing Keep/Copy first
+  await tap(await centerOf('fab'));
+  await tap(await centerOfSel('.price'));
+  await page.evaluate(() => {
+    const ta = document.getElementById('element-picker-host').shadowRoot.getElementById('note');
+    ta.value = 'Nota que debe sobrevivir';
+    ta.dispatchEvent(new Event('input', { bubbles: true }));
+  });
+  await page.evaluate(() => window.ElementPicker.pick(document.querySelectorAll('.price')[1]));
+  await new Promise(r => setTimeout(r, 200));
+  st = await state();
+  check('note autosaves when picking another element', /- note: Nota que debe sobrevivir/.test(st.markdown), st.markdown);
+  await tap(await centerOf('clear'));
+
   // 11. No console errors
   check('no JS errors', errors.length === 0, errors.join(' | '));
 

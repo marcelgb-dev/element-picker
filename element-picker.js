@@ -180,6 +180,9 @@
     els.unmark.addEventListener('click', function () { if (activeEntry) removeEntry(activeEntry); });
     els['fallback-x'].addEventListener('click', function () { els.fallback.style.display = 'none'; });
     els.note.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    // Autosave: typing a note must survive picking another element or closing the sheet.
+    els.note.addEventListener('input', saveNote);
+    els.note.addEventListener('blur', saveNote);
     ['click', 'pointerdown', 'pointerup'].forEach(function (ev) { els.sheet.addEventListener(ev, function (e) { e.stopPropagation(); }); });
   }
 
@@ -264,6 +267,7 @@
 
   function pick(el) {
     if (!el || el === document.documentElement || el === document.body) return;
+    saveNote();
     var existing = findEntry(el);
     if (existing) {
       highlightFor(null);
@@ -416,6 +420,7 @@
   }
 
   function openSheet(entry) {
+    if (activeEntry && activeEntry !== entry) saveNote();
     var i = entries.indexOf(entry) + 1;
     var multi = entry.elements.length > 1;
     if (multi) {
@@ -456,6 +461,7 @@
     if (activeEntry && els.note) activeEntry.note = els.note.value.trim();
   }
   function closeSheet() {
+    saveNote();
     els.sheet.style.display = 'none';
     els.note.blur();
     if (picking) refreshFab();
@@ -547,6 +553,7 @@
   }
 
   function copyAll() {
+    saveNote();
     if (!entries.length) return false;
     var md = markdown();
     copyText(md).then(function (ok) {
@@ -600,7 +607,7 @@
     setPicking: setPicking,
     copyAll: copyAll,
     clear: clear,
-    version: '1.2.0'
+    version: '1.2.1'
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);

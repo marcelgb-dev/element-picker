@@ -26,7 +26,7 @@ No config, no build. A floating **＋ Pick element** button appears:
 Or load it from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@v1.2.0/element-picker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@v1.2.1/element-picker.js"></script>
 ```
 
 Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/demo.html).
@@ -88,7 +88,7 @@ window.ElementPicker.markdown()
 ## Demo and QA
 
 - `demo.html` is a deliberately silly test page; serve it with `python3 -m http.server 8099` and open it from your phone (same LAN).
-- `qa-picker.js` is a real-browser test: Chromium headless, mobile viewport 390×844 touch @2x, 37 checks, including long-press + touch drag:
+- `qa-picker.js` is a real-browser test: Chromium headless, mobile viewport 390×844 touch @2x, 38 checks, including long-press + touch drag:
 
 ```bash
 npm i puppeteer-core
