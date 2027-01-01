@@ -33,6 +33,8 @@ Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/dem
 
 ## Edit text and save it into the HTML
 
+![Edit text demo: tap a headline, rewrite it, press Save; the change lands in the HTML](assets/edit-demo.gif)
+
 Serve the folder with `serve-edit.py` (stdlib only, ships in this repo) instead of `http.server`:
 
 ```bash
@@ -110,6 +112,8 @@ node qa-picker.js
 node qa-edit.js   # starts serve-edit.py over a tmp folder: 44 checks (API + browser edit flow)
 # CHROME=/path/to/chrome PAGE=file:///path/to/demo.html node qa-picker.js
 ```
+
+- GIFs: `record-demo.js` re-records `assets/demo.gif` (picking) and `record-edit-demo.js` re-records `assets/edit-demo.gif` (edit text); both drive headless Chromium and assemble the GIF with ffmpeg (`record-edit-demo.js` needs `serve-edit.py` and ffmpeg in `PATH` or `FFMPEG=`).
 
 ## Notes and alternatives
 
