@@ -238,6 +238,8 @@ const SHOTS = process.env.SHOTS || '';
   await new Promise(r => setTimeout(r, 200));
   st = await state();
   check('note autosaves when picking another element', /- note: Nota que debe sobrevivir/.test(st.markdown), st.markdown);
+  await page.evaluate(() => window.ElementPicker.setPicking(false)); // Clear is only shown outside pick mode
+  await new Promise(r => setTimeout(r, 100));
   await tap(await centerOf('clear'));
 
   // 11. No console errors

@@ -1,13 +1,15 @@
 ---
 name: element-picker
-description: "Use when collecting UI feedback on an HTML page or mockup with element-picker.js."
-version: 1.0.0
+description: "Use when collecting UI feedback or editing text on an HTML page or mockup with element-picker.js."
+version: 1.3.0
 license: MIT
 ---
 
 # Element Picker — point at elements on a page and copy the feedback
 
 `element-picker.js` is a single-file, dependency-free script you inject into any HTML page: the reviewer taps an element, types a note, and copies markdown with the element's selector, computed styles, text and note — ready to paste into the chat.
+
+It also has an **Edit text** mode: tap a text, rewrite it in place and save the change straight into the HTML file. That needs the page served by `serve-edit.py` (stdlib only, lives next to the script).
 
 It exists for the case where the reviewer is a human on a **phone** (or any browser) giving visual feedback on a static mockup or web page and the agent needs to know *which* element they mean.
 
@@ -29,6 +31,20 @@ It exists for the case where the reviewer is a human on a **phone** (or any brow
    If you serve a copy/snapshot of the page, add the script to the source HTML and re-sync the copy.
 4. After editing HTML/JS, tell the reviewer to reload with `?v=N` — static servers don't cache-bust and phones cache.
 5. When they're done, stop the server.
+
+## Editing text (serve-edit.py)
+
+To let the reviewer change copy on the phone and keep the change in the HTML:
+
+```bash
+python3 serve-edit.py <dir> --port 8099
+```
+
+- Serves `<dir>` with `Cache-Control: no-store`, replaces any `element-picker.js` reference in served HTML (or appends one before `</body>`) with `/__element-picker.js?token=…`, and exposes `GET /__edit/ping` and `POST /__edit`.
+- The **✎ Edit text** button appears next to the FAB only when the script is served with a token and the ping answers. Mode: tap a text (leaf element) → it becomes `contenteditable=plaintext-only` with a top bar **Cancel / Save**; Save POSTs `{file, old, new}` with `file = location.pathname`; the server locates the text in the source (whitespace-tolerant, HTML entities allowed) and rewrites it atomically, escaping `<`, `>`, `&` in the new text.
+- Errors: 404 when the old text is not verbatim in the source (e.g. it contains tags), 409 when it appears more than once, 403 without token or outside the served folder.
+- Enter saves, Escape cancels, Escape with no open text leaves the mode; an element with child elements is rejected with a toast.
+- Previews only: bind to localhost/LAN/VPN, never expose to the Internet.
 
 ## What the reviewer sees
 
@@ -69,11 +85,12 @@ The selector is `#id` if unique, else `[data-testid]`/`[data-tour]`/`[name]` if 
 
 ```bash
 npm i puppeteer-core
-node qa-picker.js     # Chromium headless, mobile 390×844 @2x touch, 37 checks
+node qa-picker.js     # Chromium headless, mobile 390×844 @2x touch, 38 checks
+node qa-edit.js       # serve-edit.py over a tmp folder, 44 checks (API + browser edit flow)
 # CHROME=/path/to/chrome PAGE=file:///path/to/page.html node qa-picker.js
 ```
 
-The script exposes `window.ElementPicker.{state,pick,setPicking,copyAll,clear,markdown}` for test harnesses.
+The script exposes `window.ElementPicker.{state,pick,setPicking,setEditing,saveTextEdit,cancelTextEdit,copyAll,clear,markdown}` for test harnesses. `state()` also carries `editing`, `hasEditor` and `editingText`.
 
 ## Alternatives
 

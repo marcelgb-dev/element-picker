@@ -1,6 +1,6 @@
 # element-picker
 
-[![demo](https://img.shields.io/badge/demo-live-c2410c)](https://marcelgb-dev.github.io/element-picker/demo.html) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![deps](https://img.shields.io/badge/dependencies-0-success)]() [![size](https://img.shields.io/badge/single%20file-26%20kB-black)](element-picker.js)
+[![demo](https://img.shields.io/badge/demo-live-c2410c)](https://marcelgb-dev.github.io/element-picker/demo.html) [![license](https://img.shields.io/badge/license-MIT-blue)](LICENSE) [![deps](https://img.shields.io/badge/dependencies-0-success)]() [![size](https://img.shields.io/badge/single%20file-34%20kB-black)](element-picker.js)
 
 **Tap any element on a page, write a note, get markdown (selector + computed styles + text) to paste into your AI agent.** One file, no dependencies, works on desktop and on a real phone.
 
@@ -26,10 +26,20 @@ No config, no build. A floating **＋ Pick element** button appears:
 Or load it from a CDN:
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@v1.2.1/element-picker.js"></script>
+<script src="https://cdn.jsdelivr.net/gh/marcelgb-dev/element-picker@v1.3.0/element-picker.js"></script>
 ```
 
 Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/demo.html).
+
+## Edit text and save it into the HTML
+
+Serve the folder with `serve-edit.py` (stdlib only, ships in this repo) instead of `http.server`:
+
+```bash
+python3 serve-edit.py . --port 8099
+```
+
+It injects the script with a token, disables caching and exposes `POST /__edit`. An **✎ Edit text** button appears next to the picker: tap a text (a leaf element), rewrite it in place and press **Save**. The server finds that text in the HTML source (tolerating indentation, line breaks and HTML entities) and writes the change back atomically, escaping `<`, `>`, `&` in the new text. If the old text is not verbatim in the source (e.g. it contains tags) it answers 404; if it appears more than once, 409; edits only touch `.html`/`.htm` files inside the served folder, and every POST needs the page token. Use it for local or private-network previews; don't expose it to the internet.
 
 ## What it does
 
@@ -39,6 +49,7 @@ Try it live on the [demo page](https://marcelgb-dev.github.io/element-picker/dem
 - **Clear** wipes everything; **Pick more** reopens pick mode with current marks to add or unmark.
 - **Clipboard on plain http**: `navigator.clipboard` doesn't exist outside a secure context, so the script falls back to `document.execCommand('copy')` and, if that fails too, opens a box with the text to copy manually.
 - **Isolated UI**: the whole widget lives in a Shadow DOM, so host page styles don't leak in and yours don't leak out.
+- **Edit text mode** (only with `serve-edit.py`): tap a text, rewrite it, Save. Leaf elements only; containers with children get a warning. Enter saves, Escape cancels. It stays in edit mode after saving so you can fix several texts in a row.
 
 ## Output
 
@@ -77,9 +88,12 @@ Style values are only the ones with real content (no `transparent background`, `
 
 ```js
 window.ElementPicker.version
-window.ElementPicker.state()   // {picking, entries, elements, groups, lastCopied, sheetOpen, markdown}
+window.ElementPicker.state()   // {picking, entries, elements, groups, lastCopied, sheetOpen, editing, hasEditor, editingText, markdown}
 window.ElementPicker.pick(el)  // mark an element as if tapped
 window.ElementPicker.setPicking(bool)
+window.ElementPicker.setEditing(bool)
+window.ElementPicker.saveTextEdit()
+window.ElementPicker.cancelTextEdit()
 window.ElementPicker.copyAll() // copies the markdown
 window.ElementPicker.clear()
 window.ElementPicker.markdown()
@@ -87,12 +101,13 @@ window.ElementPicker.markdown()
 
 ## Demo and QA
 
-- `demo.html` is a deliberately silly test page; serve it with `python3 -m http.server 8099` and open it from your phone (same LAN).
+- `demo.html` is a deliberately silly test page; serve it with `python3 serve-edit.py . --port 8099` (or `python3 -m http.server 8099` for picker-only) and open it from your phone (same LAN).
 - `qa-picker.js` is a real-browser test: Chromium headless, mobile viewport 390×844 touch @2x, 38 checks, including long-press + touch drag:
 
 ```bash
 npm i puppeteer-core
 node qa-picker.js
+node qa-edit.js   # starts serve-edit.py over a tmp folder: 44 checks (API + browser edit flow)
 # CHROME=/path/to/chrome PAGE=file:///path/to/demo.html node qa-picker.js
 ```
 

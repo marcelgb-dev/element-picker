@@ -1,6 +1,7 @@
 /* element-picker.js — point at elements on a page and copy the feedback (selector + styles + text).
  * Usage: <script src="element-picker.js"></script>  (no dependencies, works on desktop and mobile)
- * v1.2.0 — tap a marked element to revisit it (one click to unmark) and drag to mark a group.
+ * v1.3.0 — "Edit text" mode: tap a text, rewrite it and save the change into the HTML. Serve the page with
+ *          serve-edit.py, which injects this script with ?token=… and handles POST /__edit; without it no button.
  * Marcel — MIT
  */
 (function () {
@@ -16,6 +17,13 @@
   var drag = null;
   var suppressClick = false;
   var BANNER_TEXT = 'Tap an element, or hold & drag to mark several · ✕ Exit when done';
+  var EDITING_TEXT = 'Tap a text to change it · ✕ Exit when done';
+  var editing = false;      // "Edit text" mode
+  var editCtx = null;       // { el, oldText, prev } of the text being edited
+  var editSaving = false;
+  var editToken = '';
+  var hasEditor = false;
+  var SELF = document.currentScript;
 
   // ---------- helpers ----------
   function esc(s) {
@@ -115,12 +123,15 @@
     '*{box-sizing:border-box}',
     '[hidden]{display:none!important}',
     '.ui{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;font-size:14px;line-height:1.35;color:#111}',
-    '#fabwrap,#sheet,#banner,#toast,#fallback{pointer-events:auto}',
+    '#fabwrap,#sheet,#fallback,#editbar{pointer-events:auto}',
     'button{font:inherit;cursor:pointer;border:0;border-radius:999px;padding:10px 16px;background:#111;color:#fff;box-shadow:0 4px 14px rgba(0,0,0,.25)}',
     'button.ghost{background:#fff;color:#111;border:1px solid #d4d4d8;box-shadow:0 2px 8px rgba(0,0,0,.15)}',
     'button.small{padding:7px 12px;font-size:13px}',
     '#fabwrap{position:fixed;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;align-items:center;z-index:3}',
-    '#banner{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:92vw;text-align:center}',
+    '#editbar{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:8px;align-items:center;background:#fff;border:1px solid #d4d4d8;border-radius:999px;padding:6px 8px 6px 14px;box-shadow:0 4px 14px rgba(0,0,0,.25);z-index:5;max-width:94vw}',
+    '#editbar span{font-size:13px;color:#3f3f46;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34vw}',
+    '#editbar button{padding:7px 12px;font-size:13px}',
+    '#banner{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:8px 14px;border-radius:999px;font-size:13px;z-index:3;box-shadow:0 4px 14px rgba(0,0,0,.3);max-width:92vw;text-align:center;pointer-events:none}',
     '#hl{position:fixed;pointer-events:none;outline:2px solid #2563eb;outline-offset:1px;background:rgba(37,99,235,.14);border-radius:4px;z-index:1;display:none}',
     '#dragmarks{position:fixed;inset:0;pointer-events:none;z-index:1}',
     '.drag-mark{position:fixed;pointer-events:none;outline:2px solid #2563eb;outline-offset:1px;background:rgba(37,99,235,.14);border-radius:4px}',
@@ -137,7 +148,7 @@
     '#sheet .row{display:flex;gap:8px}',
     '#sheet .row button{flex:1}',
     '#sheet #unmark{width:100%;margin-top:8px}',
-    '#toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:5;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}',
+    '#toast{position:fixed;left:50%;bottom:calc(78px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#111;color:#fff;padding:9px 16px;border-radius:999px;font-size:13px;z-index:5;display:none;max-width:92vw;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3);pointer-events:none}',
     '#fallback{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:6;display:none;align-items:flex-end}',
     '#fallback div{background:#fff;width:100%;border-radius:16px 16px 0 0;padding:14px 14px calc(14px + env(safe-area-inset-bottom,0px))}',
     '#fallback textarea{width:100%;height:34vh;border:1px solid #d4d4d8;border-radius:10px;padding:8px;font:12px/1.4 ui-monospace,monospace;color:#111;margin:8px 0}',
@@ -153,7 +164,11 @@
       '<div class="ui">' +
       '<div id="hl"></div><div id="dragmarks"></div><div id="marks"></div>' +
       '<div id="banner" hidden>' + BANNER_TEXT + '</div>' +
+      '<div id="editbar" hidden><span id="eb-label">Editing</span>' +
+      '<button id="e-cancel" class="ghost small">Cancel</button>' +
+      '<button id="e-save" class="small">Save</button></div>' +
       '<div id="fabwrap">' +
+      '<button id="editf" class="ghost small" hidden aria-label="Edit the text of an element">✎ Edit text</button>' +
       '<button id="clear" class="ghost small" hidden aria-label="Clear marks">Clear</button>' +
       '<button id="more" class="ghost small" hidden aria-label="Keep marking elements">Pick more</button>' +
       '<button id="fab">＋ Pick element</button>' +
@@ -171,7 +186,10 @@
       '</div>';
     document.body.appendChild(host);
 
-    ['hl', 'dragmarks', 'marks', 'banner', 'clear', 'more', 'fab', 'sheet', 'sh-title', 'sh-sel', 'sh-txt', 'sh-sty', 'sh-list', 'note', 'sh-actions', 'keep', 'copy', 'unmark', 'toast', 'fallback', 'fallback-ta', 'fallback-x'].forEach(function (id) { els[id] = shadow.getElementById(id); });
+    ['hl', 'dragmarks', 'marks', 'banner', 'editbar', 'eb-label', 'e-cancel', 'e-save', 'editf', 'clear', 'more', 'fab', 'sheet', 'sh-title', 'sh-sel', 'sh-txt', 'sh-sty', 'sh-list', 'note', 'sh-actions', 'keep', 'copy', 'unmark', 'toast', 'fallback', 'fallback-ta', 'fallback-x'].forEach(function (id) { els[id] = shadow.getElementById(id); });
+    els.editf.addEventListener('click', function () { setEditing(true); });
+    els['e-cancel'].addEventListener('click', function () { cancelTextEdit(); });
+    els['e-save'].addEventListener('click', function () { saveTextEdit(); });
     els.fab.addEventListener('click', onFab);
     els.clear.addEventListener('click', function () { clear(); });
     els.more.addEventListener('click', function () { setPicking(true); });
@@ -194,7 +212,11 @@
   }
 
   function refreshFab() {
-    if (picking) {
+    if (editing) {
+      els.fab.textContent = '✕ Exit';
+      els.banner.textContent = EDITING_TEXT;
+      els.banner.removeAttribute('hidden');
+    } else if (picking) {
       els.fab.textContent = '✕ Exit';
       els.banner.removeAttribute('hidden');
       if (!drag || !drag.active) els.banner.textContent = BANNER_TEXT;
@@ -202,13 +224,16 @@
       els.banner.setAttribute('hidden', '');
       els.fab.textContent = entries.length ? '✓ ' + entries.length + ' · Copy' : '＋ Pick element';
     }
-    if (entries.length && !picking) {
+    if (editCtx) els.banner.setAttribute('hidden', '');
+    if (entries.length && !picking && !editing) {
       els.clear.removeAttribute('hidden');
       els.more.removeAttribute('hidden');
     } else {
       els.clear.setAttribute('hidden', '');
       els.more.setAttribute('hidden', '');
     }
+    if (hasEditor && !picking && !editing && !entries.length && !editCtx) els.editf.removeAttribute('hidden');
+    else els.editf.setAttribute('hidden', '');
   }
 
   function drawMarks() {
@@ -412,6 +437,16 @@
 
   function onClick(e) {
     if (suppressClick) { suppressClick = false; e.preventDefault(); e.stopPropagation(); return; }
+    if (editing) {
+      var et = targetFromEvent(e);
+      if (!et) return;
+      // Inside the text being edited, let the browser place the caret natively.
+      if (editCtx && (et === editCtx.el || editCtx.el.contains(et))) return;
+      e.preventDefault(); e.stopPropagation();
+      if (editCtx) return; // one text at a time: save or cancel first
+      beginTextEdit(et);
+      return;
+    }
     if (!picking) return;
     var t = targetFromEvent(e);
     if (!t) return;
@@ -479,11 +514,13 @@
   }
 
   function setPicking(on) {
+    if (on && editing) setEditing(false);
     picking = !!on;
     if (!picking) { cleanupDrag(); highlightFor(null); }
     refreshFab();
   }
   function onFab() {
+    if (editing) { setEditing(false); return; }
     if (picking) { setPicking(false); closeSheet(); return; }
     if (entries.length) { copyAll(); return; }
     setPicking(true);
@@ -496,6 +533,114 @@
     closeSheet();
     drawMarks();
     refreshFab();
+  }
+
+  // ---------- edit text and save it into the HTML (needs serve-edit.py) ----------
+  function currentFile() {
+    var p = location.pathname.replace(/^\/+/, '');
+    return p || 'index.html';
+  }
+  function readEditToken() {
+    var src = SELF && SELF.src;
+    if (!src) {
+      var c = document.querySelector('script[src*="__element-picker"]');
+      if (c) src = c.src;
+    }
+    if (!src) return '';
+    var m = /[?&]token=([^&#]+)/.exec(src);
+    return m ? decodeURIComponent(m[1]) : '';
+  }
+  function setEditing(on) {
+    on = !!on;
+    if (on === editing) return;
+    if (on) {
+      if (!hasEditor) { toast('Serve the page with serve-edit.py to edit texts'); return; }
+      if (editCtx) cancelTextEdit();
+      picking = false;
+      cleanupDrag(); highlightFor(null);
+      saveNote(); closeSheet();
+      editing = true;
+    } else {
+      if (editCtx) cancelTextEdit();
+      editing = false;
+    }
+    refreshFab();
+  }
+  function beginTextEdit(el) {
+    if (!el || el === document.documentElement || el === document.body) return;
+    if (el.children && el.children.length) {
+      toast('That element has several text pieces; tap the exact text you want to change');
+      return;
+    }
+    var oldText = el.textContent;
+    if (!oldText.trim()) { toast('That element has no text'); return; }
+    if (editCtx) cancelTextEdit();
+    el.setAttribute('contenteditable', 'plaintext-only');
+    if (el.contentEditable !== 'plaintext-only') el.setAttribute('contenteditable', 'true');
+    editCtx = {
+      el: el, oldText: oldText,
+      prev: { outline: el.style.outline, offset: el.style.outlineOffset, bg: el.style.backgroundColor }
+    };
+    el.style.outline = '2px solid #2563eb';
+    el.style.outlineOffset = '2px';
+    el.style.backgroundColor = '#eff6ff';
+    els.editbar.removeAttribute('hidden');
+    els.banner.setAttribute('hidden', '');
+    els['eb-label'].textContent = 'Editing: ' + oldText.replace(/\s+/g, ' ').trim().slice(0, 24);
+    try {
+      el.focus({ preventScroll: true });
+      var r = document.createRange();
+      r.selectNodeContents(el);
+      var s = window.getSelection();
+      s.removeAllRanges(); s.addRange(r);
+    } catch (e) {}
+  }
+  function finishTextEdit(el, restore) {
+    if (!editCtx) return;
+    if (restore) el.textContent = editCtx.oldText;
+    el.removeAttribute('contenteditable');
+    el.style.outline = editCtx.prev.outline;
+    el.style.outlineOffset = editCtx.prev.offset;
+    el.style.backgroundColor = editCtx.prev.bg;
+    editCtx = null;
+    els.editbar.setAttribute('hidden', '');
+    refreshFab();
+  }
+  function cancelTextEdit() {
+    if (!editCtx || editSaving) return;
+    finishTextEdit(editCtx.el, true);
+  }
+  function saveTextEdit() {
+    if (!editCtx || editSaving) return;
+    var ctx = editCtx;
+    var newText = String(ctx.el.textContent || '').replace(/\u00a0/g, ' ');
+    if (newText === ctx.oldText) { finishTextEdit(ctx.el, false); toast('No changes'); return; }
+    editSaving = true;
+    els['e-save'].textContent = 'Saving…';
+    els['e-cancel'].disabled = true;
+    var file = currentFile();
+    fetch('/__edit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Edit-Token': editToken },
+      body: JSON.stringify({ file: file, old: ctx.oldText, new: newText })
+    }).then(function (r) {
+      return r.json().catch(function () {
+        return { ok: false, message: 'Unexpected server response (' + r.status + ')' };
+      });
+    }).then(function (d) {
+      editSaving = false;
+      els['e-save'].textContent = 'Save';
+      els['e-cancel'].disabled = false;
+      if (editCtx === ctx) {
+        if (d.ok) { finishTextEdit(ctx.el, false); toast('Saved ✓ — ' + (d.file || file)); }
+        else { toast(d.message || 'Could not save'); }
+      }
+    }).catch(function () {
+      editSaving = false;
+      els['e-save'].textContent = 'Save';
+      els['e-cancel'].disabled = false;
+      toast('No connection to the edit server');
+    });
   }
 
   // ---------- output ----------
@@ -589,7 +734,20 @@
       highlightFor(null);
     }, { passive: true });
     window.addEventListener('resize', function () { if (entries.length) drawMarks(); if (drag && drag.active) drawDragMarks(); });
-    document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && picking) setPicking(false); });
+    document.addEventListener('keydown', function (e) {
+      if (editing && editCtx) {
+        if (e.key === 'Escape') { e.preventDefault(); cancelTextEdit(); return; }
+        if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); saveTextEdit(); return; }
+      }
+      if (e.key === 'Escape' && editing) { setEditing(false); return; }
+      if (e.key === 'Escape' && picking) setPicking(false);
+    });
+    editToken = readEditToken();
+    if (editToken) {
+      fetch('/__edit/ping', { cache: 'no-store' }).then(function (r) {
+        if (r.ok) { hasEditor = true; refreshFab(); }
+      }).catch(function () {});
+    }
   }
 
   window.ElementPicker = {
@@ -599,15 +757,21 @@
         groups: entries.filter(function (e) { return e.elements.length > 1; }).length,
         lastCopied: lastCopied,
         sheetOpen: els.sheet ? getComputedStyle(els.sheet).display !== 'none' : false,
+        editing: editing,
+        hasEditor: hasEditor,
+        editingText: editCtx ? editCtx.oldText : null,
         markdown: entries.length ? markdown() : ''
       };
     },
     markdown: markdown,
     pick: pick,
     setPicking: setPicking,
+    setEditing: setEditing,
+    saveTextEdit: saveTextEdit,
+    cancelTextEdit: cancelTextEdit,
     copyAll: copyAll,
     clear: clear,
-    version: '1.2.1'
+    version: '1.3.0'
   };
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
